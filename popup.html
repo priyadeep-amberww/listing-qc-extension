@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<title>ListingQC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;900&family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── THEME TOKENS ──────────────────────────────────────────────── */
+  :root,
+  [data-theme="light"] {
+    --bg:         #f5f7fa;
+    --bg2:        #ffffff;
+    --bg3:        #eef1f6;
+    --border:     #dde2ea;
+    --border2:    #c8d0dc;
+    --text:       #1a202c;
+    --text2:      #4a5568;
+    --text3:      #718096;
+    --shadow:     0 1px 4px rgba(0,0,0,0.07), 0 2px 12px rgba(0,0,0,0.05);
+    --shadow-md:  0 4px 20px rgba(0,0,0,0.08);
+    --accent:     #e67e22;
+    --accent2:    #e53e3e;
+    --pass:       #38a169;
+    --passbg:     #f0fff4;
+    --passborder: #68d391;
+    --fail:       #e53e3e;
+    --failbg:     #fff5f5;
+    --failborder: #fc8181;
+    --flag:       #d69e2e;
+    --step-bg:    #ffffff;
+    --step-captured-bg: #f0fff4;
+    --chip-bg:    #f0f4f8;
+  }
+
+  [data-theme="dark"] {
+    --bg:         #0b0b0f;
+    --bg2:        #111118;
+    --bg3:        #18181f;
+    --border:     #23232e;
+    --border2:    #2e2e3d;
+    --text:       #e2e8f0;
+    --text2:      #94a3b8;
+    --text3:      #475569;
+    --shadow:     0 1px 4px rgba(0,0,0,0.4);
+    --shadow-md:  0 4px 20px rgba(0,0,0,0.5);
+    --accent:     #f59e0b;
+    --accent2:    #ef4444;
+    --pass:       #10b981;
+    --passbg:     #052e16;
+    --passborder: #059669;
+    --fail:       #ef4444;
+    --failbg:     #1f0a0a;
+    --failborder: #dc2626;
+    --flag:       #f59e0b;
+    --step-bg:    #18181f;
+    --step-captured-bg: #052e16;
+    --chip-bg:    #18181f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 400px; min-height: 200px;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 14px;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  @keyframes spin { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+
+  /* ── HEADER ────────────────────────────────────────────────────── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background 0.25s;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    box-shadow: 0 2px 8px rgba(230,126,34,0.3);
+  }
+  .logo-title { font-weight: 700; font-size: 15px; color: var(--text); }
+  .logo-sub   { font-size: 10px; color: var(--text3); font-family: 'Roboto Mono', monospace; letter-spacing: 0.06em; }
+
+  .header-right { display: flex; align-items: center; gap: 6px; }
+
+  /* Theme toggle */
+  .theme-toggle-btn {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 20px; cursor: pointer;
+    width: 46px; height: 24px; position: relative;
+    transition: background 0.25s; flex-shrink: 0;
+  }
+  .theme-toggle-btn::before {
+    content: ''; position: absolute;
+    top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent);
+    transition: transform 0.25s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  [data-theme="dark"] .theme-toggle-btn::before { transform: translateX(22px); }
+
+  .settings-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--text3); cursor: pointer;
+    font-size: 17px; padding: 4px 8px; border-radius: 7px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .settings-btn:hover { color: var(--text); background: var(--bg3); }
+
+  /* ── VIEWS ─────────────────────────────────────────────────────── */
+  .view { display: none; padding: 14px 16px; }
+  .view.active { display: block; }
+
+  /* ── API / SETTINGS ────────────────────────────────────────────── */
+  .api-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .api-sub   { font-size: 12px; color: var(--text3); margin-bottom: 14px; line-height: 1.55; }
+  .api-sub a { color: var(--accent); text-decoration: none; }
+
+  input[type="password"] {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border2);
+    border-radius: 8px; padding: 9px 12px; color: var(--text);
+    font-size: 13px; font-family: 'Roboto Mono', monospace; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="password"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(230,126,34,0.1);
+  }
+  .save-btn {
+    margin-top: 10px; width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 8px;
+    padding: 10px; font-size: 14px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.03em;
+    box-shadow: 0 3px 12px rgba(230,126,34,0.28);
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .save-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ── STEP CARDS ────────────────────────────────────────────────── */
+  .step {
+    background: var(--step-bg); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .step.captured {
+    border-color: var(--passborder);
+    background: var(--step-captured-bg);
+  }
+  .step-header { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--bg3); color: var(--text3);
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-family: 'Roboto Mono', monospace;
+    border: 1.5px solid var(--border2);
+    transition: background 0.2s, color 0.2s;
+  }
+  .step.captured .step-num { background: var(--pass); color: #fff; border-color: var(--pass); }
+  .step-label { font-size: 13px; font-weight: 600; color: var(--text2); flex: 1; }
+  .step.captured .step-label { color: var(--pass); }
+
+  .step-url  { font-size: 11px; color: var(--text3); font-family: 'Roboto Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 9px; }
+  .step-data { font-size: 12px; color: var(--text3); margin-bottom: 9px; font-style: italic; }
+
+  .capture-btn {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 7px; padding: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .capture-btn:hover:not(:disabled) {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+    box-shadow: 0 2px 10px rgba(230,126,34,0.25);
+  }
+  .capture-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .recapture-btn {
+    background: none; border: none; color: var(--text3);
+    font-size: 11px; cursor: pointer; text-decoration: underline;
+    padding: 0; font-family: 'Roboto', sans-serif;
+    transition: color 0.15s;
+  }
+  .recapture-btn:hover { color: var(--accent); }
+
+  /* ── COMPARE BUTTON ────────────────────────────────────────────── */
+  .compare-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 10px;
+    padding: 12px; font-size: 14px; font-weight: 700;
+    cursor: pointer; margin-top: 4px;
+    box-shadow: 0 4px 16px rgba(230,126,34,0.3);
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .compare-btn:not(:disabled):hover { opacity: 0.92; transform: translateY(-1px); }
+  .compare-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+  /* ── LOADING ────────────────────────────────────────────────────── */
+  .loading { text-align: center; padding: 28px 16px; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+    margin: 0 auto 14px;
+  }
+  .loading-text { font-size: 13px; color: var(--text2); font-family: 'Roboto', sans-serif; font-weight: 500; }
+  .loading-step { font-size: 12px; color: var(--text3); margin-top: 5px; }
+
+  /* ── RESULTS ────────────────────────────────────────────────────── */
+  .results-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 12px;
+  }
+  .score-val   { font-size: 30px; font-weight: 900; line-height: 1; }
+  .score-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Roboto Mono', monospace; }
+  .results-notes { font-size: 12px; color: var(--text2); line-height: 1.6; flex: 1; margin-left: 14px; }
+
+  .field-results { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field-row {
+    display: flex; align-items: flex-start; gap: 9px;
+    background: var(--bg2); border-radius: 8px; padding: 9px 11px;
+    border-left: 3px solid var(--border2); border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .field-row.match   { border-left: 3px solid var(--pass); }
+  .field-row.mismatch{ border-left: 3px solid var(--fail); }
+  .field-row.missing { border-left: 3px solid var(--flag); }
+  .field-name {
+    font-size: 11px; color: var(--text3);
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    width: 76px; flex-shrink: 0; padding-top: 2px;
+  }
+  .field-content { flex: 1; }
+  .field-status {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    font-family: 'Roboto Mono', monospace; padding: 2px 7px;
+    border-radius: 4px; margin-bottom: 4px;
+  }
+  .status-match   { background: #c6f6d5; color: #276749; }
+  .status-mismatch{ background: #fed7d7; color: #c53030; }
+  .status-missing { background: #fefcbf; color: #975a16; }
+  .field-summary { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .field-rec     { font-size: 11px; color: var(--flag); margin-top: 3px; font-family: 'Roboto Mono', monospace; }
+
+  /* ── ACTION BUTTONS ─────────────────────────────────────────────── */
+  .action-row { display: flex; gap: 8px; }
+  .action-btn {
+    flex: 1; background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 8px; padding: 9px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .action-btn:hover { background: var(--bg2); color: var(--text); box-shadow: var(--shadow); }
+  .action-btn.new-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 2px 10px rgba(230,126,34,0.25);
+  }
+  .action-btn.new-btn:hover { opacity: 0.9; }
+
+  /* ── ERROR ──────────────────────────────────────────────────────── */
+  .error-box {
+    background: var(--failbg); border: 1.5px solid var(--failborder);
+    border-radius: 10px; padding: 13px 14px;
+    color: var(--fail); font-size: 13px; line-height: 1.6;
+    margin-bottom: 12px; word-break: break-word;
+  }
+  .error-box strong { display: block; margin-bottom: 4px; font-size: 14px; }
+  .back-btn {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 8px; padding: 9px;
+    font-size: 13px; cursor: pointer; font-family: 'Roboto', sans-serif;
+    transition: background 0.15s, color 0.15s;
+  }
+  .back-btn:hover { background: var(--bg2); color: var(--text); }
+
+  /* ── MISC ───────────────────────────────────────────────────────── */
+  .reset-link {
+    display: block; text-align: center; font-size: 12px;
+    color: var(--text3); cursor: pointer; text-decoration: underline;
+    margin-top: 10px;
+    background: none; border: none; width: 100%;
+    transition: color 0.15s;
+  }
+  .reset-link:hover { color: var(--text2); }
+  .hint-text { font-size: 11px; margin-top: 6px; font-family: 'Roboto Mono', monospace; min-height: 15px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🔍</div>
+    <div>
+      <div class="logo-title">ListingQC</div>
+      <div class="logo-sub">AMAZON × VENDOR</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="theme-toggle-btn" id="btn-theme-toggle" title="Toggle light/dark"></button>
+    <button class="settings-btn" id="btn-settings">⚙</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="view active" id="view-settings">
+  <div class="api-title">Anthropic API Key</div>
+  <div class="api-sub">Saved locally in your browser only.<br>
+    Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.
+  </div>
+  <input type="password" id="api-key-input" placeholder="sk-ant-api03-..."/>
+  <div class="hint-text" id="key-hint"></div>
+  <button class="save-btn" id="btn-save-key">Save Key &amp; Continue →</button>
+  <button class="reset-link" id="btn-clear-all">Clear all saved data</button>
+</div>
+
+<!-- MAIN -->
+<div class="view" id="view-main">
+  <div class="step" id="step-amazon">
+    <div class="step-header">
+      <div class="step-num" id="num-amazon">1</div>
+      <div class="step-label" id="label-amazon">Amazon Listing</div>
+      <button class="recapture-btn" id="recapture-amazon" style="display:none;">re-capture</button>
+    </div>
+    <div class="step-url" id="amazon-url">Navigate to an Amazon product page</div>
+    <div class="step-data" id="amazon-data"></div>
+    <button class="capture-btn" id="btn-capture-amazon">📋 Capture This Amazon Page</button>
+  </div>
+
+  <div class="step" id="step-vendor">
+    <div class="step-header">
+      <div class="step-num" id="num-vendor">2</div>
+      <div class="step-label" id="label-vendor">Vendor Listing</div>
+      <button class="recapture-btn" id="recapture-vendor" style="display:none;">re-capture</button>
+    </div>
+    <div class="step-url" id="vendor-url">Navigate to the vendor product page</div>
+    <div class="step-data" id="vendor-data"></div>
+    <button class="capture-btn" id="btn-capture-vendor" disabled>📋 Capture This Vendor Page</button>
+  </div>
+
+  <button class="compare-btn" id="btn-compare" disabled>▶ Compare Listings</button>
+  <button class="reset-link" id="btn-reset-main">Start over</button>
+</div>
+
+<!-- LOADING -->
+<div class="view" id="view-loading">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Comparing listings...</div>
+    <div class="loading-step" id="loading-step"></div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="view" id="view-results">
+  <div id="verdict-banner"></div>
+  <div id="image-preview"></div>
+  <div id="field-results"></div>
+  <div class="action-row">
+    <button class="action-btn" id="btn-export">⬇ Export CSV</button>
+    <button class="action-btn" id="btn-copy">📋 Copy</button>
+    <button class="action-btn new-btn" id="btn-new">+ New</button>
+  </div>
+</div>
+
+<!-- ERROR -->
+<div class="view" id="view-error">
+  <div class="error-box">
+    <strong>Something went wrong</strong>
+    <span id="error-msg"></span>
+  </div>
+  <button class="back-btn" id="btn-back-error">← Try Again</button>
+</div>
+
+<script>
+  // ── THEME TOGGLE ────────────────────────────────────────────────────
+  (function() {
+    const html = document.documentElement;
+    const btn = document.getElementById('btn-theme-toggle');
+    let theme = 'light';
+    try { theme = localStorage.getItem('lqc_theme') || 'light'; } catch(e){}
+    html.setAttribute('data-theme', theme);
+
+    btn.addEventListener('click', function() {
+      theme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', theme);
+      try { localStorage.setItem('lqc_theme', theme); } catch(e){}
+    });
+  })();
+</script>
+<script src="popup.js"></script>
+</body>
+</html>

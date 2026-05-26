@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<title>ListingQC — AI Product Comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;900&family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── THEME TOKENS ──────────────────────────────────────────────── */
+  :root,
+  [data-theme="light"] {
+    --bg:         #f5f7fa;
+    --bg2:        #ffffff;
+    --bg3:        #eef1f6;
+    --border:     #dde2ea;
+    --border2:    #c8d0dc;
+    --text:       #1a202c;
+    --text2:      #4a5568;
+    --text3:      #718096;
+    --shadow:     0 1px 4px rgba(0,0,0,0.07), 0 2px 12px rgba(0,0,0,0.05);
+    --shadow-md:  0 4px 20px rgba(0,0,0,0.08);
+    --accent:     #e67e22;
+    --accent2:    #e53e3e;
+    --pass:       #38a169;
+    --passbg:     #f0fff4;
+    --passborder: #68d391;
+    --fail:       #e53e3e;
+    --failbg:     #fff5f5;
+    --failborder: #fc8181;
+    --flag:       #d69e2e;
+    --flagbg:     #fffff0;
+    --flagborder: #f6e05e;
+    --amazon:     #e67e22;
+    --walmart:    #0071ce;
+    --vendor:     #7c3aed;
+    --blue:       #3182ce;
+    --bluebg:     #ebf8ff;
+    --header-bg:  #ffffff;
+    --tab-bg:     #ffffff;
+    --footer-bg:  rgba(255,255,255,0.97);
+    --chip-bg:    #f0f4f8;
+    --scrollbar:  #c8d0dc;
+    --step-bg:    #ffffff;
+    --step-captured-bg: #f0fff4;
+  }
+
+  [data-theme="dark"] {
+    --bg:         #0b0b0f;
+    --bg2:        #111118;
+    --bg3:        #18181f;
+    --border:     #23232e;
+    --border2:    #2e2e3d;
+    --text:       #e2e8f0;
+    --text2:      #94a3b8;
+    --text3:      #475569;
+    --shadow:     0 1px 4px rgba(0,0,0,0.4);
+    --shadow-md:  0 4px 20px rgba(0,0,0,0.5);
+    --accent:     #f59e0b;
+    --accent2:    #ef4444;
+    --pass:       #10b981;
+    --passbg:     #052e16;
+    --passborder: #059669;
+    --fail:       #ef4444;
+    --failbg:     #1f0a0a;
+    --failborder: #dc2626;
+    --flag:       #f59e0b;
+    --flagbg:     #1c1200;
+    --flagborder: #d97706;
+    --amazon:     #ff9900;
+    --walmart:    #0071ce;
+    --vendor:     #8b5cf6;
+    --blue:       #3b82f6;
+    --bluebg:     #0f1f3d;
+    --header-bg:  #111118;
+    --tab-bg:     #111118;
+    --footer-bg:  rgba(11,11,15,0.97);
+    --chip-bg:    #18181f;
+    --scrollbar:  #2e2e3d;
+    --step-bg:    #18181f;
+    --step-captured-bg: #052e16;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── CUSTOM SCROLLBAR ──────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  body {
+    width: 100%; min-height: 100vh;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 15px; overflow-x: hidden;
+    display: flex; flex-direction: column;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  /* ── KEYFRAMES ─────────────────────────────────────────────────── */
+  @keyframes spin     { to { transform: rotate(360deg); } }
+  @keyframes spinRev  { to { transform: rotate(-360deg); } }
+  @keyframes viewIn   { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes footerUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes glow     {
+    0%,100% { box-shadow: 0 4px 20px rgba(230,126,34,0.28); }
+    50%      { box-shadow: 0 6px 32px rgba(230,126,34,0.5); }
+  }
+  @keyframes barGrow  { from { width:0 !important; } }
+
+  /* ── HEADER ────────────────────────────────────────────────────── */
+  .header {
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 100; min-height: 52px;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(230,126,34,0.3);
+  }
+  .logo-title { font-weight: 700; font-size: 17px; color: var(--text); letter-spacing: -0.01em; }
+  .logo-sub   { font-size: 10px; color: var(--text3); font-family: 'Roboto Mono', monospace; letter-spacing: 0.08em; }
+
+  /* Back button */
+  .nav-back-btn {
+    display: none; align-items: center; gap: 6px;
+    background: none; border: none; color: var(--text2);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    padding: 6px 10px; border-radius: 8px;
+    transition: color 0.15s, background 0.15s; white-space: nowrap;
+    font-family: 'Roboto', sans-serif;
+  }
+  .nav-back-btn:hover { color: var(--accent); background: var(--bg3); }
+  .nav-back-arrow { font-size: 18px; line-height: 1; }
+
+  .header-nav-title {
+    flex: 1; text-align: center; font-size: 13px; font-weight: 700;
+    color: var(--text); font-family: 'Roboto Mono', monospace;
+    letter-spacing: 0.08em; text-transform: uppercase; display: none;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+
+  /* Theme toggle button */
+  .theme-toggle-btn {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 20px; cursor: pointer;
+    width: 48px; height: 26px; position: relative;
+    transition: background 0.25s, border-color 0.25s;
+    flex-shrink: 0;
+  }
+  .theme-toggle-btn::before {
+    content: ''; position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent);
+    transition: transform 0.25s, background 0.25s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+  [data-theme="dark"] .theme-toggle-btn::before { transform: translateX(22px); }
+  .theme-icon-light, .theme-icon-dark { font-size: 12px; position: absolute; top: 50%; transform: translateY(-50%); }
+  .theme-icon-light { right: 5px; }
+  .theme-icon-dark  { left: 5px; }
+
+  .icon-btn {
+    background: none; border: 1px solid var(--border); color: var(--text3);
+    cursor: pointer; font-size: 18px; padding: 5px 8px;
+    border-radius: 8px; line-height: 1;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--bg3); border-color: var(--border2); }
+
+  /* ── TAB BAR ───────────────────────────────────────────────────── */
+  .tab-bar {
+    display: flex; background: var(--tab-bg);
+    border-bottom: 2px solid var(--border);
+    transition: background 0.25s;
+  }
+  .tab-btn {
+    flex: 1; padding: 10px 6px; background: none; border: none;
+    color: var(--text3); font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: 'Roboto', sans-serif; letter-spacing: 0.02em;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn .tab-icon { font-size: 15px; margin-right: 5px; }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text2); background: var(--bg3); }
+
+  /* ── CONTENT AREA ──────────────────────────────────────────────── */
+  .content-area { flex: 1; overflow-y: auto; overflow-x: hidden; }
+
+  /* ── VIEWS ─────────────────────────────────────────────────────── */
+  .view { display: none; padding: 16px; }
+  .view.active { display: block; animation: viewIn 0.22s ease-out forwards; }
+
+  /* ── SETTINGS VIEW ─────────────────────────────────────────────── */
+  .section-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+  .section-sub   { font-size: 13px; color: var(--text3); margin-bottom: 14px; line-height: 1.6; }
+  .section-sub a { color: var(--accent); text-decoration: none; }
+  .section-sub a:hover { text-decoration: underline; }
+
+  input[type="password"] {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border2);
+    border-radius: 8px; padding: 10px 12px;
+    color: var(--text); font-size: 14px; font-family: 'Roboto Mono', monospace;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="password"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(230,126,34,0.1);
+  }
+  .save-btn {
+    margin-top: 10px; width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 8px;
+    padding: 11px; font-size: 14px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.03em;
+    transition: opacity 0.15s, transform 0.1s;
+    box-shadow: 0 3px 12px rgba(230,126,34,0.3);
+  }
+  .save-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .hint-text { font-size: 12px; margin-top: 6px; font-family: 'Roboto Mono', monospace; min-height: 16px; }
+  .divider { height: 1px; background: var(--border); margin: 18px 0; }
+
+  /* ── STEP CARDS ────────────────────────────────────────────────── */
+  .step {
+    background: var(--step-bg); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .step.captured {
+    border-color: var(--passborder);
+    background: var(--step-captured-bg);
+    box-shadow: 0 2px 12px rgba(56,161,105,0.1);
+  }
+  .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--bg3); color: var(--text3);
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-family: 'Roboto Mono', monospace;
+    border: 1.5px solid var(--border2);
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .step.captured .step-num {
+    background: var(--pass); color: #fff;
+    border-color: var(--pass);
+  }
+  .step-label { font-size: 14px; font-weight: 600; color: var(--text2); flex: 1; }
+  .step.captured .step-label { color: var(--pass); }
+
+  .platform-badge {
+    font-size: 11px; font-weight: 700; font-family: 'Roboto Mono', monospace;
+    padding: 3px 8px; border-radius: 4px; letter-spacing: 0.05em; display: none;
+  }
+  .platform-badge.amazon  { background: rgba(230,126,34,0.12); color: var(--amazon); display: inline-block; border: 1px solid rgba(230,126,34,0.25); }
+  .platform-badge.walmart { background: rgba(0,113,206,0.1);   color: var(--walmart); display: inline-block; border: 1px solid rgba(0,113,206,0.2); }
+  .platform-badge.vendor  { background: rgba(124,58,237,0.1);  color: var(--vendor);  display: inline-block; border: 1px solid rgba(124,58,237,0.2); }
+
+  .step-url  { font-size: 12px; color: var(--text3); font-family: 'Roboto Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+  .step-data { font-size: 13px; color: var(--text3); margin-bottom: 10px; font-style: italic; }
+
+  .capture-btn {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 8px; padding: 9px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .capture-btn:hover:not(:disabled) {
+    background: var(--accent); color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 3px 10px rgba(230,126,34,0.25);
+  }
+  .capture-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .recapture-btn {
+    background: none; border: none; color: var(--text3);
+    font-size: 12px; cursor: pointer; text-decoration: underline;
+    padding: 0; font-family: 'Roboto', sans-serif; transition: color 0.15s;
+  }
+  .recapture-btn:hover { color: var(--accent); }
+
+  /* ── COMPARE BUTTON ────────────────────────────────────────────── */
+  .compare-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 10px;
+    padding: 13px; font-size: 15px; font-weight: 700;
+    cursor: pointer; margin-top: 4px;
+    box-shadow: 0 4px 20px rgba(230,126,34,0.3);
+    transition: opacity 0.15s, box-shadow 0.15s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+  .compare-btn:not(:disabled):hover {
+    opacity: 0.93; animation: glow 1.8s ease-in-out infinite;
+    transform: translateY(-1px);
+  }
+  .compare-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+
+  /* ── MAIN AUX BUTTONS ──────────────────────────────────────────── */
+  .main-aux-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .aux-btn {
+    background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 8px; padding: 9px 6px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    transition: all 0.15s; box-shadow: var(--shadow);
+  }
+  .aux-btn:hover:not(:disabled) { background: var(--bg2); color: var(--text); border-color: var(--border2); box-shadow: var(--shadow-md); }
+  .aux-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .aux-btn.view-last:hover:not(:disabled) {
+    border-color: var(--accent); color: var(--accent);
+    background: var(--bg2);
+  }
+  .aux-btn.danger { border-color: rgba(229,62,62,0.25); color: var(--text3); }
+  .aux-btn.danger:hover:not(:disabled) {
+    border-color: var(--fail); color: var(--fail);
+    background: var(--failbg);
+  }
+
+  .reset-link {
+    display: block; text-align: center; font-size: 12px;
+    color: var(--text3); cursor: pointer; text-decoration: underline;
+    margin-top: 10px;
+    background: none; border: none; width: 100%;
+    transition: color 0.15s; font-family: 'Roboto', sans-serif;
+  }
+  .reset-link:hover { color: var(--text2); }
+
+  /* ── LOADING VIEW ──────────────────────────────────────────────── */
+  .loading { text-align: center; padding: 48px 16px; }
+  .spinner-wrap { position: relative; width: 56px; height: 56px; margin: 0 auto 20px; }
+  .spinner {
+    width: 56px; height: 56px;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.85s linear infinite;
+  }
+  .spinner-inner {
+    position: absolute; top: 10px; left: 10px;
+    width: 36px; height: 36px;
+    border: 2px solid var(--border); border-bottom-color: var(--accent2);
+    border-radius: 50%; animation: spinRev 0.6s linear infinite;
+  }
+  .loading-text    { font-size: 15px; font-weight: 600; color: var(--text); }
+  .loading-step    { font-size: 13px; color: var(--text2); margin-top: 10px; }
+  .loading-substep { font-size: 12px; color: var(--text3); margin-top: 5px; opacity: 0.75; }
+
+  /* ── RESULTS VIEW ──────────────────────────────────────────────── */
+  .results-source-tag {
+    display: inline-block; font-size: 11px; font-family: 'Roboto Mono', monospace;
+    font-weight: 700; color: var(--text3); letter-spacing: 0.07em;
+    background: var(--bg3); border: 1.5px solid var(--border);
+    padding: 3px 10px; border-radius: 20px; margin-bottom: 12px;
+  }
+  .verdict-banner {
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 14px;
+    border: 1.5px solid var(--border2); box-shadow: var(--shadow);
+  }
+  .verdict-top   { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .verdict-label { font-size: 22px; font-weight: 800; }
+  .verdict-score { margin-left: auto; text-align: right; }
+  .verdict-score-val   { font-size: 32px; font-weight: 900; line-height: 1; }
+  .verdict-score-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'Roboto Mono', monospace; }
+  .verdict-summary     { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+  .image-compare { display: flex; gap: 10px; margin-bottom: 14px; position: relative; }
+  .img-slot { flex: 1; text-align: center; }
+  .img-slot-label { font-size: 11px; color: var(--text3); font-family: 'Roboto Mono', monospace; margin-bottom: 5px; letter-spacing: 0.07em; text-transform: uppercase; }
+  .img-slot img {
+    width: 100%; max-height: 120px; object-fit: contain;
+    border-radius: 8px; background: var(--bg3); display: block;
+    border: 1.5px solid var(--border); transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .img-slot img:hover { transform: scale(1.04); box-shadow: var(--shadow-md); }
+  .img-slot-placeholder {
+    height: 90px; background: var(--bg3); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--text3);
+    border: 1.5px solid var(--border);
+  }
+
+  .field-results { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .field-row {
+    border-radius: 9px; padding: 11px 13px; border: 1.5px solid var(--border2);
+    box-shadow: var(--shadow);
+    transition: filter 0.15s, box-shadow 0.15s;
+    background: var(--bg2);
+  }
+  .field-row:hover { box-shadow: var(--shadow-md); }
+  .field-row-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .field-status-badge { font-size: 12px; font-weight: 700; font-family: 'Roboto Mono', monospace; padding: 2px 8px; border-radius: 4px; flex-shrink: 0; }
+  .field-name-label   { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+  .field-score-chip   { font-size: 11px; font-family: 'Roboto Mono', monospace; font-weight: 700; color: var(--text3); background: var(--bg3); padding: 2px 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid var(--border); }
+  .field-finding      { font-size: 13px; color: var(--text2); line-height: 1.68; }
+  .score-bar-wrap { margin-top: 6px; }
+  .score-bar-bg   { height: 4px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 4px; border-radius: 3px; animation: barGrow 0.6s cubic-bezier(0.4,0,0.2,1) both; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+
+  /* Results action rows */
+  .action-row { display: flex; gap: 8px; margin-top: 6px; }
+  .action-btn {
+    flex: 1; background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 8px; padding: 9px 5px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .action-btn:hover { background: var(--bg2); color: var(--text); box-shadow: var(--shadow); }
+  .action-btn.primary-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 3px 12px rgba(230,126,34,0.25);
+  }
+  .action-btn.primary-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  .results-reload-row { margin-top: 8px; display: none; }
+  .reload-btn {
+    width: 100%; background: var(--bluebg);
+    border: 1.5px solid var(--blue); color: var(--blue);
+    border-radius: 9px; padding: 11px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: 'Roboto', sans-serif; letter-spacing: 0.02em;
+    transition: all 0.15s;
+  }
+  .reload-btn:hover { background: var(--blue); color: #fff; box-shadow: 0 4px 16px rgba(49,130,206,0.25); }
+
+  /* ── ERROR VIEW ────────────────────────────────────────────────── */
+  .error-box {
+    background: var(--failbg); border: 1.5px solid var(--failborder);
+    border-radius: 10px; padding: 14px 16px;
+    color: var(--fail); font-size: 14px; line-height: 1.6;
+    margin-bottom: 12px; word-break: break-word;
+  }
+  .error-box strong { display: block; margin-bottom: 5px; font-size: 15px; color: var(--fail); }
+  .back-btn {
+    width: 100%; background: var(--bg3); border: 1.5px solid var(--border2);
+    color: var(--text2); border-radius: 8px; padding: 10px;
+    font-size: 13px; cursor: pointer; font-family: 'Roboto', sans-serif;
+    transition: background 0.15s, color 0.15s;
+  }
+  .back-btn:hover { background: var(--bg2); color: var(--text); }
+
+  /* ── HISTORY VIEW ──────────────────────────────────────────────── */
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px; margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 12px 8px; text-align: center;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .stat-value { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .stat-value.pass-val   { color: var(--pass); }
+  .stat-value.accent-val { color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--text3); font-family: 'Roboto Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* Search input */
+  .history-search-wrap { margin-bottom: 10px; }
+  .search-input {
+    width: 100%; background: var(--bg2); border: 1.5px solid var(--border2);
+    border-radius: 8px; padding: 9px 12px;
+    color: var(--text); font-size: 13px;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: 'Roboto', sans-serif;
+    box-shadow: var(--shadow);
+  }
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(230,126,34,0.1); }
+  .search-input::placeholder { color: var(--text3); }
+
+  /* Filter chips */
+  .filter-chips { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    border: 1.5px solid var(--border2); background: var(--chip-bg);
+    color: var(--text3); cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Roboto', sans-serif;
+  }
+  .chip:hover { color: var(--text2); border-color: var(--text3); }
+  .chip.chip-active-all    { background: rgba(230,126,34,0.1); color: var(--accent); border-color: var(--accent); }
+  .chip.chip-active-pass   { background: rgba(56,161,105,0.1);  color: var(--pass);   border-color: var(--pass); }
+  .chip.chip-active-fail   { background: rgba(229,62,62,0.1);   color: var(--fail);   border-color: var(--fail); }
+  .chip.chip-active-review { background: rgba(214,158,46,0.1);  color: var(--flag);   border-color: var(--flag); }
+
+  /* Export controls */
+  .export-controls {
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .export-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; font-weight: 600; }
+  .export-row   { display: flex; align-items: center; gap: 10px; }
+  .export-row label { font-size: 13px; color: var(--text3); white-space: nowrap; }
+  input[type="number"] {
+    width: 72px; background: var(--bg3); border: 1.5px solid var(--border2);
+    border-radius: 6px; padding: 6px 10px;
+    color: var(--text); font-size: 14px; font-family: 'Roboto Mono', monospace;
+    outline: none; transition: border-color 0.15s;
+  }
+  input[type="number"]:focus { border-color: var(--accent); }
+  .export-btn {
+    flex: 1; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 6px;
+    padding: 8px 12px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: 'Roboto', sans-serif; transition: opacity 0.15s;
+    box-shadow: 0 2px 8px rgba(230,126,34,0.25);
+  }
+  .export-btn:hover { opacity: 0.88; }
+  .clear-history-btn {
+    background: none; border: 1.5px solid var(--border2);
+    color: var(--text3); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; cursor: pointer;
+    font-family: 'Roboto', sans-serif; transition: all 0.15s;
+  }
+  .clear-history-btn:hover { border-color: var(--fail); color: var(--fail); background: var(--failbg); }
+
+  /* History toolbar */
+  .history-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .history-count { font-size: 13px; color: var(--text3); flex: 1; }
+
+  /* History list */
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+    cursor: pointer; border-left: 4px solid var(--border2);
+    box-shadow: var(--shadow);
+    transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    position: relative;
+  }
+  .history-item::after {
+    content: '›'; position: absolute; right: 14px; top: 50%;
+    transform: translateY(-50%); color: var(--text3);
+    font-size: 20px; line-height: 1;
+    transition: color 0.15s, right 0.15s;
+  }
+  .history-item:hover {
+    border-color: var(--border2);
+    transform: translateX(2px);
+    box-shadow: var(--shadow-md);
+  }
+  .history-item:hover::after { color: var(--text2); right: 12px; }
+  .history-item.pass   { border-left-color: var(--pass); }
+  .history-item.fail   { border-left-color: var(--fail); }
+  .history-item.review { border-left-color: var(--flag); }
+
+  .history-item-top { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; padding-right: 24px; }
+  .history-verdict  { font-size: 11px; font-weight: 700; font-family: 'Roboto Mono', monospace; padding: 2px 8px; border-radius: 4px; }
+  .history-score    { font-size: 13px; font-weight: 700; color: var(--text2); }
+  .history-date     { font-size: 11px; color: var(--text3); margin-left: auto; }
+  .history-titles   { font-size: 12px; color: var(--text3); line-height: 1.5; padding-right: 24px; }
+  .history-title-a  { color: var(--text2); font-weight: 600; }
+
+  .no-results-msg {
+    text-align: center; padding: 28px; color: var(--text3);
+    font-size: 13px;
+  }
+  .empty-state {
+    text-align: center; padding: 44px 16px;
+    color: var(--text3); font-size: 14px;
+  }
+  .empty-state-icon { font-size: 40px; margin-bottom: 10px; opacity: 0.35; }
+
+  /* ── STICKY FOOTER ─────────────────────────────────────────────── */
+  .panel-footer {
+    position: sticky; bottom: 0;
+    background: var(--footer-bg);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 7px 16px;
+    display: none;
+    align-items: center; gap: 0; z-index: 80;
+    font-family: 'Roboto', sans-serif;
+    animation: footerUp 0.3s ease-out forwards;
+    transition: background 0.25s;
+  }
+  .footer-seg {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0 12px; border-right: 1px solid var(--border);
+  }
+  .footer-seg:first-child { padding-left: 0; }
+  .footer-seg.footer-model-seg { border-right: none; margin-left: auto; padding-right: 0; }
+  .footer-label    { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+  .footer-val      { font-size: 13px; color: var(--text2); font-weight: 700; }
+  .footer-cost-val { font-size: 14px; color: var(--accent); font-weight: 800; }
+  .footer-model-tag {
+    font-size: 10px; color: var(--text3); background: var(--bg3);
+    padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border);
+    font-weight: 700; letter-spacing: 0.07em; font-family: 'Roboto Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────────────────── -->
+<div class="header">
+  <div class="logo" id="header-logo">
+    <div class="logo-icon">🔍</div>
+    <div>
+      <div class="logo-title">ListingQC</div>
+      <div class="logo-sub">AMAZON · WALMART · VENDOR</div>
+    </div>
+  </div>
+  <button class="nav-back-btn" id="btn-nav-back">
+    <span class="nav-back-arrow">←</span>
+    <span id="nav-back-label">Back</span>
+  </button>
+  <div class="header-nav-title" id="header-nav-title"></div>
+  <div class="header-right">
+    <button class="theme-toggle-btn" id="btn-theme-toggle" title="Toggle light/dark theme">
+      <span class="theme-icon-light">☀️</span>
+      <span class="theme-icon-dark">🌙</span>
+    </button>
+    <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
+  </div>
+</div>
+
+<!-- ── TAB BAR ─────────────────────────────────────────────────────────── -->
+<div class="tab-bar" id="tab-bar">
+  <button class="tab-btn active" id="tab-qc"      data-tab="main"><span class="tab-icon">⚡</span>QC Check</button>
+  <button class="tab-btn"        id="tab-history"  data-tab="history"><span class="tab-icon">📋</span>History</button>
+</div>
+
+<!-- ── CONTENT AREA ────────────────────────────────────────────────────── -->
+<div class="content-area">
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- SETTINGS VIEW                                                       -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-settings">
+  <div class="section-title">Anthropic API Key</div>
+  <div class="section-sub">
+    Saved locally in your browser only. Never sent anywhere except Anthropic.<br>
+    Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.
+  </div>
+  <input type="password" id="api-key-input" placeholder="sk-ant-api03-..."/>
+  <div class="hint-text" id="key-hint"></div>
+  <button class="save-btn" id="btn-save-key">Save Key &amp; Continue →</button>
+  <div class="divider"></div>
+  <button class="reset-link" id="btn-clear-all">Clear all saved data &amp; API key</button>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- MAIN / QC VIEW                                                      -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-main">
+
+  <!-- Step 1: Amazon / Retailer -->
+  <div class="step" id="step-amazon">
+    <div class="step-header">
+      <div class="step-num" id="num-amazon">1</div>
+      <div class="step-label" id="label-amazon">Amazon / Retailer Listing</div>
+      <span class="platform-badge" id="badge-amazon"></span>
+      <button class="recapture-btn" id="recapture-amazon" style="display:none;">re-capture</button>
+    </div>
+    <div class="step-url"  id="amazon-url">Navigate to an Amazon or Walmart product page</div>
+    <div class="step-data" id="amazon-data"></div>
+    <button class="capture-btn" id="btn-capture-amazon">📋 Capture This Page</button>
+  </div>
+
+  <!-- Step 2: Vendor -->
+  <div class="step" id="step-vendor">
+    <div class="step-header">
+      <div class="step-num" id="num-vendor">2</div>
+      <div class="step-label" id="label-vendor">Vendor / Brand Website</div>
+      <span class="platform-badge" id="badge-vendor"></span>
+      <button class="recapture-btn" id="recapture-vendor" style="display:none;">re-capture</button>
+    </div>
+    <div class="step-url"  id="vendor-url">Navigate to the vendor's product page</div>
+    <div class="step-data" id="vendor-data"></div>
+    <button class="capture-btn" id="btn-capture-vendor" disabled>📋 Capture This Page</button>
+  </div>
+
+  <button class="compare-btn" id="btn-compare" disabled>▶ Run AI Comparison</button>
+
+  <!-- Auxiliary Actions -->
+  <div class="main-aux-row">
+    <button class="aux-btn view-last" id="btn-view-last" disabled>📊 View Last Run</button>
+    <button class="aux-btn danger"    id="btn-reset-session">⟳ Reset Session</button>
+  </div>
+
+  <button class="reset-link" id="btn-reset-main">Start over (clears all captures)</button>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- LOADING VIEW                                                        -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-loading">
+  <div class="loading">
+    <div class="spinner-wrap">
+      <div class="spinner"></div>
+      <div class="spinner-inner"></div>
+    </div>
+    <div class="loading-text"    id="loading-text">Preparing comparison...</div>
+    <div class="loading-step"    id="loading-step"></div>
+    <div class="loading-substep" id="loading-substep"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- RESULTS VIEW                                                        -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-results">
+  <div class="results-source-tag" id="results-source-tag">LIVE RESULT</div>
+  <div class="verdict-banner" id="verdict-banner"></div>
+  <div class="image-compare"  id="image-compare" style="display:none;"></div>
+  <div class="field-results"  id="field-results"></div>
+  <div class="action-row">
+    <button class="action-btn"          id="btn-export">⬇ CSV</button>
+    <button class="action-btn"          id="btn-copy-csv">📄 Copy CSV</button>
+    <button class="action-btn"          id="btn-copy">📋 Copy</button>
+    <button class="action-btn primary-btn" id="btn-new">+ New QC</button>
+  </div>
+  <div class="results-reload-row" id="results-reload-row">
+    <button class="reload-btn" id="btn-load-active">🔄 Load Listings → Active QC Check</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- ERROR VIEW                                                          -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-error">
+  <div class="error-box">
+    <strong>Something went wrong</strong>
+    <span id="error-msg"></span>
+  </div>
+  <button class="back-btn" id="btn-back-error">← Try Again</button>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- HISTORY VIEW                                                        -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-history">
+
+  <!-- Stats Dashboard -->
+  <div class="stats-bar" id="history-stats-bar" style="display:none;">
+    <div class="stat-card">
+      <div class="stat-value"           id="stat-total-runs">0</div>
+      <div class="stat-label">Total Runs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value pass-val"  id="stat-pass-rate">—</div>
+      <div class="stat-label">Pass Rate</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value accent-val" id="stat-avg-score">—</div>
+      <div class="stat-label">Avg Score</div>
+    </div>
+  </div>
+
+  <!-- Live Search -->
+  <div class="history-search-wrap">
+    <input class="search-input" type="text" id="history-search" placeholder="🔍  Search by title, ASIN, URL, or keywords…"/>
+  </div>
+
+  <!-- Verdict Filter Chips -->
+  <div class="filter-chips">
+    <button class="chip chip-active-all" data-filter="all"          id="chip-all">All</button>
+    <button class="chip"                 data-filter="PASS"         id="chip-pass">✓ Pass</button>
+    <button class="chip"                 data-filter="FAIL"         id="chip-fail">✗ Fail</button>
+    <button class="chip"                 data-filter="NEEDS REVIEW" id="chip-review">⚠ Review</button>
+  </div>
+
+  <!-- Batch Export -->
+  <div class="export-controls" id="export-controls" style="display:none;">
+    <div class="export-label">⬇ Batch Export to CSV</div>
+    <div class="export-row">
+      <label for="export-limit">Last</label>
+      <input type="number" id="export-limit" value="50" min="1" max="200"/>
+      <label>comparisons</label>
+      <button class="export-btn" id="btn-batch-export">Export</button>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="history-toolbar">
+    <div class="history-count" id="history-count">0 comparisons stored</div>
+    <button class="clear-history-btn" id="btn-clear-history">Clear History</button>
+  </div>
+
+  <!-- List -->
+  <div class="history-list" id="history-list"></div>
+</div>
+
+</div><!-- end .content-area -->
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- STICKY FOOTER — Token & Cost Calculator                             -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<div class="panel-footer" id="panel-footer">
+  <div class="footer-seg">
+    <span class="footer-label">IN</span>
+    <span class="footer-val" id="footer-tokens-in">—</span>
+  </div>
+  <div class="footer-seg">
+    <span class="footer-label">OUT</span>
+    <span class="footer-val" id="footer-tokens-out">—</span>
+  </div>
+  <div class="footer-seg">
+    <span class="footer-label">~COST</span>
+    <span class="footer-cost-val" id="footer-cost">$—</span>
+  </div>
+  <div class="footer-seg footer-model-seg">
+    <span class="footer-model-tag">HAIKU 3.5</span>
+  </div>
+</div>
+
+<script src="theme.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

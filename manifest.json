@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "ListingQC",
+  "version": "2.0",
+  "description": "Compare Amazon, Walmart & vendor product listings with AI — powered by Claude Vision",
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel", "tabs"],
+  "host_permissions": [
+    "https://www.amazon.com/*",
+    "https://www.amazon.co.uk/*",
+    "https://www.amazon.ca/*",
+    "https://www.amazon.de/*",
+    "https://www.amazon.fr/*",
+    "https://www.amazon.co.jp/*",
+    "https://www.walmart.com/*",
+    "https://api.anthropic.com/*",
+    "*://*/*"
+  ],
+  "action": {
+    "default_icon": {
+      "48": "icon.png"
+    },
+    "default_title": "Open ListingQC Panel"
+  },
+  "icons": {
+    "48": "icon.png"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
